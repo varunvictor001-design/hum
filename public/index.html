@@ -99,7 +99,7 @@ select{padding:12px;border-radius:14px;border:1px solid var(--ln);background:#00
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
-const SUPABASE_URL='YOUR_SUPABASE_URL',SUPABASE_ANON='YOUR_SUPABASE_ANON_KEY';
+const SUPABASE_URL='https://obgdanjgprqzwuoinnjm.supabase.co',SUPABASE_ANON='sb_publishable_6ii4IdXMwff5PVwz-h5rEA_XLaAvjOW';
 const $=s=>document.querySelector(s),sb=supabase.createClient(SUPABASE_URL,SUPABASE_ANON),COL=['#8b7bff','#5ee7ff','#ff7ad9','#6dffb5','#ffd37a','#ff9a7a'];
 const col=id=>COL[[...id].reduce((a,c)=>a+c.charCodeAt(0),0)%COL.length],fmt=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
 let U,name,ch,host,key,rname,mic,mode='ptt',talking=false,pcs={},auds={},lv={},blocked=[],ICE=[{urls:'stun:stun.l.google.com:19302'}],ac;
