@@ -133,7 +133,7 @@ async function openRoom(){$('#lobby').classList.add('hide');$('#room').classList
  .on('broadcast',{event:'m'},({payload})=>{if(payload.v>=S.v&&ok(payload.by||host))adopt(payload)})
  .subscribe(async s=>{dbg('channel '+s);if(s==='SUBSCRIBED'){await ch.track({name,cam:false});ytInit()}});
  loop()}
-function drawPeers(){const st=ch.presenceState(),el=$('#tiles');el.querySelectorAll('.tile').forEach(t=>{if(!st[t.dataset.id])t.remove()});
+function drawPeers(){const st=ch.presenceState(),el=$('#tiles');heal();el.querySelectorAll('.tile').forEach(t=>{if(!st[t.dataset.id])t.remove()});
  Object.entries(st).forEach(([id,[p]])=>{let t=el.querySelector(`[data-id="${id}"]`);if(!t){t=document.createElement('div');t.className='tile';t.dataset.id=id;t.innerHTML='<div class="av"></div><video playsinline autoplay muted class="hide"></video><span></span>';el.append(t);t.firstChild.style.background=col(id)}
   const v=t.querySelector('video'),m=vids[id],on=!!(p.cam&&m);if(on&&v.srcObject!==m)v.srcObject=m;v.classList.toggle('hide',!on);t.firstChild.classList.toggle('hide',on);t.classList.toggle('vid',on);
   t.firstChild.textContent=(p.name||'?')[0].toUpperCase();t.lastChild.textContent=(id===U.id?'You':p.name)+(id===host?' ★':'')})}
@@ -254,9 +254,10 @@ $('#km').onclick=()=>{mode='open';document.querySelectorAll('.seg button').forEa
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#tl').classList.contains('kz'))$('#kb').click()});
 
 /* VIDEO CALL */
-var BUILD='build 8 (clock+ice-queue)';var DBG=[];function dbg(m){DBG.push(new Date().toTimeString().slice(0,8)+' '+m);if(DBG.length>70)DBG.shift();const d=$('#dbg');if(d){d.textContent=DBG.join('\n');d.scrollTop=1e6}}
+var BUILD='build 9 (self-heal links)';var DBG=[];function dbg(m){DBG.push(new Date().toTimeString().slice(0,8)+' '+m);if(DBG.length>70)DBG.shift();const d=$('#dbg');if(d){d.textContent=DBG.join('\n');d.scrollTop=1e6}}
 dbg(BUILD);$('#st').onclick=()=>$('#dbg').classList.toggle('hide');
-function stat(){if(!mic&&!Object.keys(pcs).length)return;const a=Object.values(pcs),c=a.filter(p=>p.connectionState==='connected').length;$('#st').textContent=a.length?`Voice link: ${c} of ${a.length} connected [${BUILD.slice(0,7)}] · ${mode==='ptt'?'hold the orb or Space to talk':'open mic'}`:'Waiting for others to join ['+BUILD.slice(0,7)+']'}
+function heal(){if(!ch)return;Object.keys(ch.presenceState()).forEach(id=>{if(id!==U.id&&!pcs[id]){dbg('linking to '+id.slice(0,4));mk(id)}})}
+function stat(){if(!ch)return;heal();const a=Object.values(pcs),c=a.filter(p=>p.connectionState==='connected').length,n=Object.keys(ch.presenceState()).filter(k=>k!==U.id).length;$('#st').textContent=n?`${n} in room · voice link ${c}/${a.length} · ${mode==='ptt'?'hold the orb or Space to talk':'open mic'} [${BUILD.slice(0,7)}]`:'Waiting for others to join ['+BUILD.slice(0,7)+']'}
 setInterval(stat,3000);
 var vids={},cam=null;
 $('#cb').onclick=async()=>{if(cam){cam.getTracks().forEach(t=>t.stop());Object.values(pcs).forEach(pc=>{if(pc.vs){try{pc.removeTrack(pc.vs)}catch(e){}pc.vs=null}});cam=null;delete vids[U.id];$('#cb').textContent='📷 Turn camera on'}
