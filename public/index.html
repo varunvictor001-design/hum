@@ -62,7 +62,7 @@ select{padding:12px;border-radius:14px;border:1px solid var(--ln);background:#00
 #tl.kz{position:fixed;inset:0;z-index:15;padding:calc(24px + env(safe-area-inset-top)) 22px 22px;background:radial-gradient(900px 600px at 50% 0,#2a1f7aaa,transparent),var(--bg);display:flex;flex-direction:column}
 .kz .ly{max-height:none;flex:1}.kz .ly p{font-size:clamp(24px,5vw,44px);padding:14px}
 .lyc{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}.lyc button{border:1px solid var(--ln);background:var(--gl);padding:7px 14px;border-radius:99px;cursor:pointer;font-size:13px}.lyc button:hover{border-color:var(--vi)}
-.th .grid{grid-template-columns:1fr}.th .scr{max-height:72vh}.scr:fullscreen{border-radius:0;max-height:none}
+.scr:fullscreen{border-radius:0;max-height:none}
 .vo{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:center;margin:10px 0}.vo button,.vo select{border:1px solid var(--ln);background:var(--gl);padding:7px 14px;border-radius:99px;cursor:pointer;font-size:13px}.vo button.a{border-color:var(--vi);background:#8b7bff33}.vo select{padding:7px 10px}.vo button:hover{border-color:var(--vi)}
 .link{background:none;border:0;color:var(--mu);cursor:pointer;margin:16px auto 0;display:block;font-size:13px;text-decoration:underline}
 .tile.vid{width:132px}.tile video{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:14px;background:#000;margin-bottom:6px;display:block}.tile.sp video{box-shadow:0 0 0 3px var(--ok),0 0 calc(10px + var(--l)*40px) var(--ok)}
@@ -94,7 +94,7 @@ header .row{flex-wrap:wrap;justify-content:flex-end}header .row>*{flex:none}.chi
 <button id="ptt">Hold to talk</button><div class="meter"><i id="mt"></i></div>
 <div class="seg"><button data-m="ptt" class="a">Push to talk</button><button data-m="open">Open mic</button></div><button class="btn gh" id="cb" style="max-width:230px;margin:14px auto 0">📷 Turn camera on</button><div class="hint" id="st"></div></div>
 <div class="pn gl"><h2>Listen together</h2>
-<div class="scr"><div id="yp"></div></div><div class="vo"><button data-v="a" class="a">🎧 Audio only</button><button data-v="v">🎬 Video</button><button data-v="t">🖥 Theater</button><button id="fs">⛶ Fullscreen</button><select id="qs" title="Video quality (a hint to YouTube)"><option value="">Quality: Auto</option><option value="small">360p</option><option value="medium">480p</option><option value="large">720p</option><option value="hd1080">1080p</option></select></div><div id="eq"><i></i><i></i><i></i><i></i><i></i></div><div class="now" id="now">Nothing playing</div>
+<div class="scr"><div id="yp"></div></div><div class="vo"><button data-v="a" class="a">🎧 Audio only</button><button data-v="v">🎬 Video</button><button id="fs">⛶ Fullscreen</button><select id="qs" title="Video quality (a hint to YouTube)"><option value="">Quality: Auto</option><option value="small">360p</option><option value="medium">480p</option><option value="large">720p</option><option value="hd1080">1080p</option></select></div><div id="eq"><i></i><i></i><i></i><i></i><i></i></div><div class="now" id="now">Nothing playing</div>
 <input type="range" id="sk" min="0" max="1000" value="0"><div class="row tm" style="justify-content:space-between;font-size:12px;color:var(--mu);margin-top:4px"><span id="tc">0:00</span><span id="td">0:00</span></div>
 <div class="ctl"><button id="pv">⏮</button><button class="big" id="pp">▶</button><button id="nx">⏭</button></div>
 <div class="vol">🔈<input type="range" id="vl" min="0" max="100" value="80">🔊<button id="rs" title="Resync with room">⟳</button></div>
@@ -209,7 +209,7 @@ $('#lv').onclick=async()=>{clearInterval(hb);try{await sb.rpc('leave_room',{n:rn
 /* AUDIO ONLY + GAME */
 var tok,G={on:false},gt;document.body.classList.add('hv');
 const out=async()=>{clearInterval(hb);try{if(rname)await sb.rpc('leave_room',{n:rname})}catch(e){}try{ch?.unsubscribe()}catch(e){}mic&&mic.getTracks().forEach(t=>t.stop());cam&&cam.getTracks().forEach(t=>t.stop());await sb.auth.signOut();location.hash='';location.reload()};$('#so').onclick=$('#so2').onclick=out;
-function setV(m){document.body.classList.toggle('hv',m==='a');document.body.classList.toggle('th',m==='t');document.querySelectorAll('.vo [data-v]').forEach(b=>b.classList.toggle('a',b.dataset.v===m))}
+function setV(m){document.body.classList.toggle('hv',m==='a');document.querySelectorAll('.vo [data-v]').forEach(b=>b.classList.toggle('a',b.dataset.v===m))}
 document.querySelectorAll('.vo [data-v]').forEach(b=>b.onclick=()=>setV(b.dataset.v));
 $('#fs').onclick=()=>{setV('v');const e=document.querySelector('.scr');(e.requestFullscreen||e.webkitRequestFullscreen||(()=>{})).call(e)};
 $('#qs').onchange=e=>{try{P.setPlaybackQuality(e.target.value||'default')}catch(x){}};
