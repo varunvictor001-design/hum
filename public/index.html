@@ -72,6 +72,8 @@ header .row{flex-wrap:wrap;justify-content:flex-end}header .row>*{flex:none}.chi
 .tm>*{flex:none!important}.tiles{gap:20px 18px}
 .tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.tabs button{white-space:nowrap;padding:7px 12px;flex:none}
 @media(max-width:520px){.wrap{padding:14px}.pn{padding:18px}.tile,.tile.vid{width:calc(50% - 12px)}.chip{padding:7px 12px;font-size:12px}}
+.dlg select{width:100%}.tile.me video{transform:scaleX(-1)}
+.dlg{padding:16px}.dlg .card{padding:26px 24px}
 </style></head><body>
 <div class="orb o1"></div><div class="orb o2"></div>
 <div class="wrap">
@@ -88,7 +90,7 @@ header .row{flex-wrap:wrap;justify-content:flex-end}header .row>*{flex:none}.chi
 <div class="hint" id="le"></div><button class="link" id="so2">Sign out</button></div></section>
 
 <section id="room" class="hide v">
-<header><h1 style="font-size:28px">Hum</h1><div class="row"><span class="chip" id="so">Sign out</span><span class="chip" id="cp">Room <b id="rt"></b> ⧉</span><span class="chip hide" id="mg">Manage</span><span class="chip" id="lv">Leave</span></div></header>
+<header><h1 style="font-size:28px">Hum</h1><div class="row"><span class="chip" id="so">Sign out</span><span class="chip" id="cp">Room <b id="rt"></b> ⧉</span><span class="chip hide" id="mg">Manage</span><span class="chip" id="dvb">⚙ Devices</span><span class="chip" id="lv">Leave</span></div></header>
 <div class="grid">
 <div class="pn gl"><h2>Intercom</h2><div class="tiles" id="tiles"></div>
 <button id="ptt">Hold to talk</button><div class="meter"><i id="mt"></i></div>
@@ -105,6 +107,9 @@ header .row{flex-wrap:wrap;justify-content:flex-end}header .row>*{flex:none}.chi
 <div class="row"><button class="btn gh" id="yc">Connect my YouTube playlists</button><button class="btn" id="gst">Start game</button></div><div class="hint" id="gm">Only the host can start. Guess the song or artist name.</div></div>
 <div id="gp" class="hide"><div class="now" id="gh"></div><div class="meter" style="max-width:none"><i id="gb"></i></div><input type="text" id="gi" placeholder="Type the song or artist…" autocomplete="off" style="margin-top:12px"><div class="hint" id="gl"></div><div id="sbd"></div></div></div>
 <div class="hint" id="me"></div></div></div></section></div>
+<div id="dv" class="dlg hide"><div class="card gl"><h2>Devices</h2>
+<label>Microphone</label><select id="dm"></select><label>Camera</label><select id="dc2"></select><label>Speaker</label><select id="ds"></select>
+<div class="hint" id="dn"></div><button class="btn gh" id="dd">Done</button></div></div>
 <div id="dlg" class="dlg hide"><div class="card gl"><h2>Access</h2><p class="sub" style="margin-bottom:8px">Choose who can control playback.</p><div id="mem"></div><button class="btn gh" id="dc">Done</button></div></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
@@ -129,7 +134,7 @@ async function enter(fn){const n=clean();if(n.length<3){$('#le').textContent='Ro
  host=data[0].host;key=data[0].key;rname=n;clearInterval(hb);hb=setInterval(()=>sb.rpc('touch_room',{n:rname}),30000);location.hash=n;await openRoom()}
 /* ROOM */
 async function openRoom(){$('#lobby').classList.add('hide');$('#room').classList.remove('hide');$('#rt').textContent=rname;if(U.id===host)$('#mg').classList.remove('hide');
- try{mic=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});ac=new AudioContext();meter('me',mic);setMic(false);$('#st').textContent='Connected'}
+ try{mic=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true,...(PREF.mic?{deviceId:{ideal:PREF.mic}}:{})}});ac=new AudioContext();meter('me',mic);setMic(false);$('#st').textContent='Connected'}
  catch(e){$('#st').textContent='Mic blocked — allow it in your browser’s site settings to talk. You can still listen.'}
  ch=sb.channel('room:'+key,{config:{presence:{key:U.id},broadcast:{self:false}}});
  ch.on('presence',{event:'sync'},drawPeers).on('presence',{event:'join'},({newPresences})=>newPresences.forEach(p=>{if(p.key!==U.id){if(!pcs[p.key])mk(p.key)}if(U.id===host){ch.send({type:'broadcast',event:'perm',payload:{b:blocked}});ch.send({type:'broadcast',event:'m',payload:snap()})}}))
@@ -140,7 +145,7 @@ async function openRoom(){$('#lobby').classList.add('hide');$('#room').classList
  loop()}
 function drawPeers(){const st=ch.presenceState(),el=$('#tiles');heal();el.querySelectorAll('.tile').forEach(t=>{if(!st[t.dataset.id])t.remove()});
  Object.entries(st).forEach(([id,metas])=>{const p=metas[metas.length-1];let t=el.querySelector(`[data-id="${id}"]`);if(!t){t=document.createElement('div');t.className='tile';t.dataset.id=id;t.innerHTML='<div class="av"></div><video playsinline autoplay muted class="hide"></video><span></span>';el.append(t);t.firstChild.style.background=col(id)}
-  const v=t.querySelector('video'),m=vids[id],vt=m&&m.getVideoTracks()[0],on=!!(vt&&vt.readyState==='live'&&!vt.muted&&camOn[id]!==false);if(on&&v.srcObject!==m)v.srcObject=m;v.classList.toggle('hide',!on);t.firstChild.classList.toggle('hide',on);t.classList.toggle('vid',on);
+  const v=t.querySelector('video'),m=vids[id],vt=m&&m.getVideoTracks()[0],on=!!(vt&&vt.readyState==='live'&&!vt.muted&&camOn[id]!==false);if(on&&v.srcObject!==m)v.srcObject=m;v.classList.toggle('hide',!on);t.firstChild.classList.toggle('hide',on);t.classList.toggle('vid',on);t.classList.toggle('me',id===U.id);
   t.firstChild.textContent=(p.name||'?')[0].toUpperCase();t.lastChild.textContent=(id===U.id?'You':p.name)+(id===host?' ★':'')})}
 /* voice mesh */
 function sendCam(pc){const t=cam.getVideoTracks()[0],sn=pc.addTrack(t,cam);pc.vs=sn;try{const q=sn.getParameters();if(!q.encodings||!q.encodings.length)q.encodings=[{}];q.encodings[0].maxBitrate=350000;sn.setParameters(q).catch(()=>{})}catch(e){}}
@@ -148,7 +153,7 @@ function mk(id){const pc=new RTCPeerConnection({iceServers:ICE});pcs[id]=pc;pc.b
  if(mic)mic.getTracks().forEach(t=>pc.addTrack(t,mic));else pc.addTransceiver('audio',{direction:'recvonly'});if(cam)sendCam(pc);
  pc.onnegotiationneeded=async()=>{try{pc.busy=true;await pc.setLocalDescription();ch.send({type:'broadcast',event:'sig',payload:{to:id,from:U.id,k:'desc',d:pc.localDescription}})}catch(e){}finally{pc.busy=false}};
  pc.onicecandidate=e=>e.candidate&&(ch.send({type:'broadcast',event:'sig',payload:{to:id,from:U.id,k:'ice',d:e.candidate}}));
- pc.ontrack=e=>{const t=e.track;if(t.kind==='audio'){let a=auds[id];if(!a){a=auds[id]=document.createElement('audio');a.autoplay=true;a.playsInline=true;document.body.append(a)}a.srcObject=e.streams[0]||new MediaStream([t]);a.play().catch(()=>$('#st').textContent='Tap anywhere to enable sound');meter(id,a.srcObject)}else{vids[id]=new MediaStream([t]);t.onunmute=t.onmute=t.onended=()=>drawPeers();drawPeers()}};
+ pc.ontrack=e=>{const t=e.track;if(t.kind==='audio'){let a=auds[id];if(!a){a=auds[id]=document.createElement('audio');a.autoplay=true;a.playsInline=true;document.body.append(a);setSink(a)}a.srcObject=e.streams[0]||new MediaStream([t]);a.play().catch(()=>$('#st').textContent='Tap anywhere to enable sound');meter(id,a.srcObject)}else{vids[id]=new MediaStream([t]);t.onunmute=t.onmute=t.onended=()=>drawPeers();drawPeers()}};
  pc.onconnectionstatechange=()=>{if(pc.connectionState==='failed'){drop(id);mk(id)}stat()};pc.oniceconnectionstatechange=()=>{if(pc.iceConnectionState==='failed')pc.restartIce()};setTimeout(()=>{if(pcs[id]===pc&&pc.connectionState!=='connected')pc.restartIce()},8000);if(cam)setTimeout(()=>ch.send({type:'broadcast',event:'cam',payload:{id:U.id,on:true}}),1500);return pc}
 async function onSig(s){if(s.to!==U.id)return;let pc=pcs[s.from];try{
  if(s.k==='desc'){if(!pc)pc=mk(s.from);const polite=U.id>s.from;if(s.d.type==='offer'&&(pc.busy||pc.signalingState!=='stable')&&!polite){return}await pc.setRemoteDescription(s.d);
@@ -259,6 +264,25 @@ $('#km').onclick=()=>{mode='open';document.querySelectorAll('.seg button').forEa
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#tl').classList.contains('kz'))$('#kb').click()});
 
 /* VIDEO CALL */
+var spk=null,PREF={};try{PREF=JSON.parse(localStorage.getItem('humdev')||'{}')}catch(e){}spk=PREF.spk||null;
+const savePref=()=>{try{localStorage.setItem('humdev',JSON.stringify(PREF))}catch(e){}};
+const AC={echoCancellation:true,noiseSuppression:true,autoGainControl:true},curId=st=>{const t=st&&st.getTracks()[0];return t&&t.getSettings&&t.getSettings().deviceId};
+const setSink=a=>{if(spk&&a.setSinkId)a.setSinkId(spk).catch(()=>{})};
+async function listDev(){let d=[];try{d=await navigator.mediaDevices.enumerateDevices()}catch(e){}
+ const fill=(sel,kind,cur,def)=>{const el=$(sel),l=d.filter(x=>x.kind===kind);el.innerHTML='';if(!l.length){el.innerHTML='<option value="">No '+def.toLowerCase()+' found</option>';return}
+  l.forEach((x,i)=>{const o=document.createElement('option');o.value=x.deviceId;o.textContent=x.label||def+' '+(i+1);el.append(o)});if(cur&&l.some(x=>x.deviceId===cur))el.value=cur};
+ fill('#dm','audioinput',curId(mic)||PREF.mic,'Microphone');fill('#dc2','videoinput',curId(cam)||PREF.cam,'Camera');fill('#ds','audiooutput',spk,'Speaker');
+ const ns=!('setSinkId' in HTMLMediaElement.prototype);$('#ds').disabled=ns;
+ $('#dn').textContent=ns?'Choosing a speaker works in Chrome and Edge. Music plays through your default speaker.':'This picks where other people’s voices play. Music always plays through your default speaker.'}
+$('#dvb').onclick=async()=>{await listDev();$('#dv').classList.remove('hide')};$('#dd').onclick=()=>$('#dv').classList.add('hide');
+navigator.mediaDevices&&(navigator.mediaDevices.ondevicechange=()=>{if(!$('#dv').classList.contains('hide'))listDev()});
+$('#dm').onchange=async e=>{const id=e.target.value;if(!id)return;try{const ns=await navigator.mediaDevices.getUserMedia({audio:{...AC,deviceId:{exact:id}}}),nt=ns.getAudioTracks()[0];nt.enabled=talking;
+ for(const pc of Object.values(pcs)){const tr=pc.getTransceivers().find(t=>t.receiver.track&&t.receiver.track.kind==='audio');if(tr){if(tr.direction==='recvonly')tr.direction='sendrecv';await tr.sender.replaceTrack(nt)}}
+ mic&&mic.getTracks().forEach(t=>t.stop());mic=ns;meter('me',mic);PREF.mic=id;savePref();$('#st').textContent='Microphone changed'}catch(err){$('#dn').textContent='Could not use that microphone.'}};
+$('#dc2').onchange=async e=>{const id=e.target.value;if(!id)return;PREF.cam=id;savePref();if(!cam)return;try{const ns=await navigator.mediaDevices.getUserMedia({video:{deviceId:{exact:id},width:{ideal:640},height:{ideal:480},frameRate:{ideal:24}}}),nt=ns.getVideoTracks()[0];
+ for(const pc of Object.values(pcs)){if(pc.vs)await pc.vs.replaceTrack(nt)}
+ cam.getTracks().forEach(t=>t.stop());cam=ns;vids[U.id]=cam;drawPeers()}catch(err){$('#dn').textContent='Could not use that camera.'}};
+$('#ds').onchange=e=>{spk=e.target.value||null;PREF.spk=spk;savePref();Object.values(auds).forEach(setSink)};
 var hb;
 var camOn={},fresh=false;function expPos(){return S.t+(S.play?(Date.now()-S.at)/1000:0)}
 $('#rs').onclick=()=>{if(S.q[S.i]&&pready){P.seekTo(expPos(),true);S.play&&P.playVideo()}ch.send({type:'broadcast',event:'need',payload:{}});};
@@ -268,7 +292,7 @@ function stat(){if(!ch)return;heal();const a=Object.values(pcs),c=a.filter(p=>p.
 setInterval(stat,3000);
 var vids={},cam=null;
 $('#cb').onclick=async()=>{if(cam){cam.getTracks().forEach(t=>t.stop());Object.values(pcs).forEach(pc=>{if(pc.vs){try{pc.removeTrack(pc.vs)}catch(e){}pc.vs=null}});cam=null;delete vids[U.id];$('#cb').textContent='📷 Turn camera on'}
- else{try{cam=await navigator.mediaDevices.getUserMedia({video:{width:{ideal:640},height:{ideal:480},frameRate:{ideal:24},facingMode:'user'}})}catch(e){$('#st').textContent='Camera blocked — allow it in your browser’s site settings.';return}
+ else{try{cam=await navigator.mediaDevices.getUserMedia({video:{width:{ideal:640},height:{ideal:480},frameRate:{ideal:24},facingMode:'user',...(PREF.cam?{deviceId:{ideal:PREF.cam}}:{})}})}catch(e){$('#st').textContent='Camera blocked — allow it in your browser’s site settings.';return}
   vids[U.id]=cam;Object.values(pcs).forEach(sendCam);$('#cb').textContent='📷 Turn camera off'}
  ch.track({name,cam:!!cam});camOn[U.id]=!!cam;ch.send({type:'broadcast',event:'cam',payload:{id:U.id,on:!!cam}});drawPeers()};
 </script></body></html>
