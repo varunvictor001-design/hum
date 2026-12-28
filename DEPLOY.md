@@ -5,7 +5,7 @@ GitHub · Supabase (supabase.com) · Vercel (vercel.com) · Google Cloud (consol
 
 ## 1. Supabase
 1. New project (note the **Project URL** and the **anon public key**: Settings → API).
-2. SQL Editor → paste all of `supabase.sql` → Run.
+2. SQL Editor → paste all of `supabase.sql` → Run (safe to run again after updates).
 3. Authentication → Providers → enable **Anonymous sign-ins** (for guests).
 4. Keep this tab open: you'll enable Google in step 3 and set URLs in step 5.
 
