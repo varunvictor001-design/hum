@@ -82,6 +82,7 @@ header .row{flex-wrap:wrap;justify-content:flex-end}header .row>*{flex:none}.chi
 #tiles.dock .tile,#tiles.dock .tile.vid{width:96px;flex:none;transform:none!important}#tiles.dock .av,#tiles.dock video{margin-bottom:3px;border-radius:12px}
 @keyframes drop{from{transform:translateY(-100%)}}
 .dlg{padding:16px}.dlg .card{padding:26px 24px}
+.pop .scr{opacity:.35}
 </style></head><body>
 <div class="orb o1"></div><div class="orb o2"></div>
 <div class="wrap">
@@ -115,7 +116,7 @@ header .row{flex-wrap:wrap;justify-content:flex-end}header .row>*{flex:none}.chi
 <div id="s_lvl" class="vol hide" style="margin-top:12px">Level sent<input type="range" id="s_gain" min="0" max="200" value="100"><span id="s_gv">100%</span></div>
 <div class="hint" id="s_msg"></div><div id="screens"></div></div>
 <div class="pn gl" id="mu_pn"><h2>Listen together</h2>
-<div class="scr"><div id="yp"></div></div><div class="vo"><button data-v="a" class="a">🎧 Audio only</button><button data-v="v">🎬 Video</button><button id="fs">⛶ Fullscreen</button><select id="qs" title="Video quality (a hint to YouTube)"><option value="">Quality: Auto</option><option value="small">360p</option><option value="medium">480p</option><option value="large">720p</option><option value="hd1080">1080p</option></select></div><div id="eq"><i></i><i></i><i></i><i></i><i></i></div><div class="now" id="now">Nothing playing</div>
+<div class="scr"><div id="yp"></div></div><div class="vo"><button data-v="a" class="a">🎧 Audio only</button><button data-v="v">🎬 Video</button><button id="po" title="Open the video in its own window">⧉ Pop out</button><button id="fs">⛶ Fullscreen</button><select id="qs" title="Video quality (a hint to YouTube)"><option value="">Quality: Auto</option><option value="small">360p</option><option value="medium">480p</option><option value="large">720p</option><option value="hd1080">1080p</option></select></div><div id="eq"><i></i><i></i><i></i><i></i><i></i></div><div class="now" id="now">Nothing playing</div>
 <input type="range" id="sk" min="0" max="1000" value="0"><div class="row tm" style="justify-content:space-between;font-size:12px;color:var(--mu);margin-top:4px"><span id="tc">0:00</span><span id="td">0:00</span></div>
 <div class="ctl"><button id="pv">⏮</button><button class="big" id="pp">▶</button><button id="nx">⏭</button></div>
 <div class="vol">🔈<input type="range" id="vl" min="0" max="100" value="80">🔊<button id="rs" title="Resync with room">⟳</button></div>
@@ -199,10 +200,11 @@ document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{mode=b.datase
 /* MUSIC */
 let sk=false;
 function ytInit(){if(window.YT?.Player)return mkP();const s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';document.head.append(s);window.onYouTubeIframeAPIReady=mkP}
-function mkP(){P=new YT.Player('yp',{playerVars:{playsinline:1,controls:0,rel:0,modestbranding:1},events:{onReady:()=>{pready=true;P.setVolume($('#vl').value);render()},onStateChange:e=>{if(e.data===1&&fresh&&!G.on&&S.play&&S.q[S.i]){fresh=false;const d=Math.abs(P.getCurrentTime()-expPos());if(d>.7)P.seekTo(expPos(),true)}if(e.data===0&&!G.on&&(U.id===host||!ch.presenceState()[host])&&S.q[S.i]&&P.getVideoData().video_id===S.q[S.i].id)step(1)}}})}
+function mkP(){P=new YT.Player('yp',{playerVars:{playsinline:1,controls:0,rel:0,modestbranding:1},events:{onReady:()=>{pready=true;P.setVolume($('#vl').value);render()},onStateChange:ysc}})}
+function ysc(e){if(e.data===1&&fresh&&!G.on&&S.play&&S.q[S.i]){fresh=false;const d=Math.abs(P.getCurrentTime()-expPos());if(d>.7)P.seekTo(expPos(),true)}if(e.data===0&&!G.on&&(U.id===host||!ch.presenceState()[host])&&S.q[S.i]&&P.getVideoData().video_id===S.q[S.i].id)step(1)}
 function snap(){return{...S,t:S.t+(S.play?(Date.now()-S.at)/1000:0)}}
 function adopt(s){if(s.play)s.t+=.25;s.at=Date.now();S=s;render()}
-function render(){if(G.on)return;const c=S.q[S.i];$('#now').textContent=c?c.t:'Nothing playing';lyFor(c);$('#pp').textContent=S.play?'⏸':'▶';$('#qn').textContent=S.q.length?`(${S.q.length})`:'';drawQ();
+function render(){if(G.on)return;const c=S.q[S.i];msUpdate(c);$('#now').textContent=c?c.t:'Nothing playing';lyFor(c);$('#pp').textContent=S.play?'⏸':'▶';$('#qn').textContent=S.q.length?`(${S.q.length})`:'';drawQ();
  if(!pready)return;if(!c){P.stopVideo();return}const pos=S.t+(S.play?(Date.now()-S.at)/1000:0),cur=P.getVideoData?.().video_id;
  if(cur!==c.id)(fresh=true,S.play?P.loadVideoById(c.id,pos):P.cueVideoById(c.id,pos));else{if(Math.abs(P.getCurrentTime()-pos)>1.5)P.seekTo(pos,true);S.play?P.playVideo():P.pauseVideo()}}
 setInterval(()=>{if(pready&&S.play&&S.q[S.i]&&P.getPlayerState()===1){const pos=S.t+(Date.now()-S.at)/1000;{const d=Math.abs(P.getCurrentTime()-pos);if(d>1.2){P.seekTo(pos,true)}}}},3000);
@@ -388,4 +390,24 @@ function drawScreens(){if(!ch)return;const box=$('#screens'),st=ch.presenceState
    if(mine){mb.classList.add('hide');vol.classList.add('hide')}}
   const v=c.firstChild;c.lastChild.firstChild.textContent=mine?'Your screen (preview)':p.name+'’s screen';
   if(v.srcObject!==src){v.srcObject=src;v.play().catch(e=>{if(e.name!=='NotAllowedError')return;v.muted=true;c.lastChild.children[1].textContent='🔇 Tap for sound';v.play().catch(()=>{})})}})}
+
+/* POP-OUT VIDEO WINDOW, LOCK-SCREEN CONTROLS, KEEP SCREEN ON */
+var popCh=new BroadcastChannel('hum-pop'),mainP=null,popWin=null,pinfo={t:0,d:0,s:-1,v:'',at:0};
+const PX={};['loadVideoById','cueVideoById','playVideo','pauseVideo','stopVideo','seekTo','setVolume','setPlaybackQuality'].forEach(f=>PX[f]=(...a)=>popCh.postMessage({k:'cmd',f,a}));
+PX.getCurrentTime=()=>pinfo.t+(pinfo.s===1?(Date.now()-pinfo.at)/1000:0);PX.getDuration=()=>pinfo.d;PX.getPlayerState=()=>pinfo.s;PX.getVideoData=()=>({video_id:pinfo.v});
+popCh.onmessage=e=>{const m=e.data;
+ if(m.k==='ready'){if(P!==PX)mainP=P;try{mainP&&mainP.pauseVideo()}catch(x){}P=PX;pinfo.v='';document.body.classList.add('pop');$('#po').textContent='⧉ Bring back';PX.setVolume($('#vl').value);render()}
+ else if(m.k==='info'){pinfo={t:m.t,d:m.d,s:m.s,v:m.v,at:Date.now()}}
+ else if(m.k==='state'){if(P===PX)ysc({data:m.data})}
+ else if(m.k==='closed')popClosed()};
+function popClosed(){if(P===PX&&mainP)P=mainP;document.body.classList.remove('pop');$('#po').textContent='⧉ Pop out';render()}
+$('#po').onclick=()=>{if(P===PX){try{popWin&&popWin.close()}catch(e){}popClosed();return}
+ popWin=window.open('/popout.html','humpop','popup=yes,width=560,height=340');if(!popWin){$('#me').textContent='Your browser blocked the pop-up. Allow pop-ups for this site, then try again.';return}$('#me').textContent=''};
+setInterval(()=>{if(P===PX&&popWin&&popWin.closed)popClosed()},1000);
+addEventListener('pagehide',()=>{try{popWin&&popWin.close()}catch(e){}});
+function msUpdate(c){if(!('mediaSession' in navigator))return;try{if(!c){navigator.mediaSession.metadata=null;return}
+ navigator.mediaSession.metadata=new MediaMetadata({title:c.t,artist:'Hum',artwork:c.th?[{src:c.th,sizes:'320x180',type:'image/jpeg'}]:[]});navigator.mediaSession.playbackState=S.play?'playing':'paused'}catch(e){}}
+try{const ms=navigator.mediaSession;ms.setActionHandler('play',()=>{if(!S.play)$('#pp').click()});ms.setActionHandler('pause',()=>{if(S.play)$('#pp').click()});ms.setActionHandler('nexttrack',()=>$('#nx').click());ms.setActionHandler('previoustrack',()=>$('#pv').click())}catch(e){}
+var wl=null;async function wake(){try{if('wakeLock' in navigator&&document.visibilityState==='visible')wl=await navigator.wakeLock.request('screen')}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&ch)wake()});document.addEventListener('click',()=>{if(ch&&!wl)wake()},{once:true});
 </script></body></html>
