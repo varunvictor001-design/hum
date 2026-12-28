@@ -1,0 +1,14 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hum — Pop-out player</title><link rel="icon" href="icon.svg">
+<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}#p{position:fixed;inset:0;width:100%;height:100%}#h{position:fixed;left:0;right:0;bottom:0;padding:8px 12px;font:12px system-ui,sans-serif;color:#9a9ec8;background:linear-gradient(transparent,#000c);pointer-events:none;text-align:center}</style></head>
+<body><div id="p"></div><div id="h">Hum pop-out · if the picture doesn’t start, click once here</div>
+<script>
+const ch=new BroadcastChannel('hum-pop');let p,ready=false,q=[],want=false;
+const s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';document.head.append(s);
+window.onYouTubeIframeAPIReady=()=>{p=new YT.Player('p',{width:'100%',height:'100%',playerVars:{playsinline:1,controls:0,rel:0,modestbranding:1},events:{onReady:()=>{ready=true;ch.postMessage({k:'ready'});q.forEach(run);q=[]},onStateChange:e=>ch.postMessage({k:'state',data:e.data})}})};
+function run(m){try{if(m.f==='playVideo'||m.f==='loadVideoById')want=true;if(m.f==='pauseVideo'||m.f==='stopVideo'||m.f==='cueVideoById')want=false;p[m.f](...m.a)}catch(e){}}
+ch.onmessage=e=>{const m=e.data;if(m.k==='cmd')ready?run(m):q.push(m)};
+setInterval(()=>{if(ready)ch.postMessage({k:'info',t:p.getCurrentTime(),d:p.getDuration(),s:p.getPlayerState(),v:(p.getVideoData()||{}).video_id})},400);
+addEventListener('pagehide',()=>ch.postMessage({k:'closed'}));
+document.addEventListener('click',()=>{if(ready&&want)p.playVideo()});
+</script></body></html>
