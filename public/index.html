@@ -84,6 +84,12 @@ header .row{flex-wrap:wrap;justify-content:flex-end}header .row>*{flex:none}.chi
 .dlg{padding:16px}.dlg .card{padding:26px 24px}
 .pop .scr{opacity:.35}
 .tile.out,.shot.out{display:none!important}.tile .po2{position:absolute;top:6px;right:6px;border:0;border-radius:99px;background:#000b;color:#fff;font-size:12px;padding:2px 8px;cursor:pointer;opacity:0;transition:opacity .2s}.tile:hover .po2{opacity:1}.tile[draggable=true],.shot[draggable=true]{cursor:grab}@media(pointer:coarse){.tile .po2,.shot .win{display:none}}
+
+/* phones and the native app: no pop-out windows or dragging, lighter effects, tap a tile to enlarge */
+.touch #pop,.touch #po,.touch .po2,.touch .shot .win,.touch .flt{display:none!important}
+.touch .orb{display:none}.touch .gl{backdrop-filter:none;-webkit-backdrop-filter:none;background:rgba(22,22,56,.82)}
+.touch{-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}.touch .tile,.touch .shot,.touch #ptt,.touch button{-webkit-user-select:none;user-select:none;touch-action:manipulation}
+.touch .tile{cursor:pointer}.touch .tile.big{width:100%;flex:1 0 100%;order:-2}.touch .tile.big video,.touch .tile.big .av{aspect-ratio:16/9}
 </style></head><body>
 <div class="orb o1"></div><div class="orb o2"></div>
 <div class="wrap">
@@ -138,12 +144,21 @@ header .row{flex-wrap:wrap;justify-content:flex-end}header .row>*{flex:none}.chi
 const SUPABASE_URL='https://obgdanjgprqzwuoinnjm.supabase.co',SUPABASE_ANON='sb_publishable_6ii4IdXMwff5PVwz-h5rEA_XLaAvjOW';
 const $=s=>document.querySelector(s),sb=supabase.createClient(SUPABASE_URL,SUPABASE_ANON,{realtime:{params:{eventsPerSecond:60}}}),COL=['#8b7bff','#5ee7ff','#ff7ad9','#6dffb5','#ffd37a','#ff9a7a'];
 const col=id=>COL[[...id].reduce((a,c)=>a+c.charCodeAt(0),0)%COL.length],fmt=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
+const NATIVE=!!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform()),TOUCH=NATIVE||matchMedia('(pointer:coarse)').matches;if(TOUCH)document.body.classList.add('touch');
 let U,name,ch,host,key,rname,mic,mode='ptt',talking=false,pcs={},auds={},lv={},blocked=[],ICE=[{urls:'stun:stun.l.google.com:19302'}],ac;
 let S={q:[],i:-1,play:false,t:0,at:0,v:0},P,pready=false,dragI=null;
 const ok=(id)=>id===host||!blocked.includes(id);
 /* AUTH */
 (async()=>{const{data}=await sb.auth.getSession();if(data.session)start(data.session.user)})();
-$('#gg').onclick=()=>sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin}});
+async function gsign(scopes){if(!NATIVE)return sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:scopes?location.href:location.origin,...(scopes?{scopes}:{})}});
+ const{data,error}=await sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:'com.hum.app://login',skipBrowserRedirect:true,...(scopes?{scopes}:{})}});
+ if(error){$('#ae').textContent=error.message;return}Capacitor.Plugins.Browser.open({url:data.url})}
+$('#gg').onclick=()=>gsign();
+if(NATIVE)Capacitor.Plugins.App.addListener('appUrlOpen',async({url})=>{try{Capacitor.Plugins.Browser.close()}catch(e){}
+ try{const q=new URL(url),h=new URLSearchParams((url.split('#')[1]||'')),code=q.searchParams.get('code');let ses=null;
+  if(code){const r=await sb.auth.exchangeCodeForSession(code);ses=r.data.session}
+  else if(h.get('access_token')){const r=await sb.auth.setSession({access_token:h.get('access_token'),refresh_token:h.get('refresh_token')});ses=r.data.session;if(ses&&h.get('provider_token'))ses.provider_token=h.get('provider_token')}
+  if(ses){tok=ses.provider_token||tok;start(ses.user)}}catch(e){$('#ae').textContent='Sign-in could not finish. Please try again.'}});
 $('#gu').onclick=async()=>{const{data,error}=await sb.auth.signInAnonymously({options:{data:{name:$('#gn').value.trim()||'Guest'}}});error?$('#ae').textContent=error.message:start(data.user)};
 function start(u){U=u;sb.auth.getSession().then(r=>{tok=r.data.session?.provider_token});name=(u.user_metadata?.name||u.user_metadata?.full_name||'Guest').slice(0,16);$('#who').textContent=name;$('#auth').classList.add('hide');$('#lobby').classList.remove('hide');
  fetch('/api/ice').then(r=>r.json()).then(x=>ICE=x).catch(()=>{});navigator.serviceWorker?.register('sw.js');
@@ -168,7 +183,7 @@ async function openRoom(){$('#lobby').classList.add('hide');$('#room').classList
  .subscribe(async s=>{if(s==='SUBSCRIBED'){await ch.track(me());ytInit()}});
  loop()}
 function drawPeers(){const st=ch.presenceState(),el=$('#tiles');heal();drawScreens();el.querySelectorAll('.tile').forEach(t=>{if(!st[t.dataset.id])t.remove()});
- Object.entries(st).forEach(([id,metas])=>{const p=metas[metas.length-1];let t=el.querySelector(`[data-id="${id}"]`);if(!t){t=document.createElement('div');t.className='tile';t.draggable=true;t.dataset.id=id;t.innerHTML='<div class="av"></div><video playsinline autoplay muted class="hide"></video><button class="po2" title="Pop out in its own window">⤢</button><span></span>';el.append(t);t.firstChild.style.background=col(id)}
+ Object.entries(st).forEach(([id,metas])=>{const p=metas[metas.length-1];let t=el.querySelector(`[data-id="${id}"]`);if(!t){t=document.createElement('div');t.className='tile';t.draggable=!TOUCH;t.dataset.id=id;t.innerHTML='<div class="av"></div><video playsinline autoplay muted class="hide"></video><button class="po2" title="Pop out in its own window">⤢</button><span></span>';el.append(t);t.firstChild.style.background=col(id)}
   const v=t.querySelector('video'),m=vids[id],vt=m&&m.getVideoTracks()[0],on=!!(vt&&vt.readyState==='live'&&!vt.muted&&camOn[id]!==false);if(on&&v.srcObject!==m)v.srcObject=m;v.classList.toggle('hide',!on);t.firstChild.classList.toggle('hide',on);t.classList.toggle('vid',on);t.classList.toggle('me',id===U.id);v.classList.toggle('inv',(id===U.id)!==!!p.flip);
   t.firstChild.textContent=(p.name||'?')[0].toUpperCase();t.lastChild.textContent=(id===U.id?'You':p.name)+(id===host?' ★':'')});refreshPops()}
 /* voice mesh */
@@ -245,7 +260,7 @@ function setV(m){document.body.classList.toggle('hv',m==='a');document.querySele
 document.querySelectorAll('.vo [data-v]').forEach(b=>b.onclick=()=>setV(b.dataset.v));
 $('#fs').onclick=()=>{setV('v');const e=document.querySelector('.scr');(e.requestFullscreen||e.webkitRequestFullscreen||(()=>{})).call(e)};
 $('#qs').onchange=e=>{try{P.setPlaybackQuality(e.target.value||'default')}catch(x){}};
-$('#yc').onclick=()=>sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.href,scopes:'https://www.googleapis.com/auth/youtube.readonly'}});
+$('#yc').onclick=()=>gsign('https://www.googleapis.com/auth/youtube.readonly');
 const yt=async u=>(await fetch('https://www.googleapis.com/youtube/v3/'+u,{headers:{Authorization:'Bearer '+tok}})).json();
 async function loadPl(){if(!tok||$('#gs').dataset.pl)return;$('#gs').dataset.pl=1;$('#yc').classList.add('hide');try{const j=await yt('playlists?part=snippet&mine=true&maxResults=30');if(j.error)throw 0;
  const g=document.createElement('optgroup');g.label='My YouTube';g.innerHTML='<option value="p:LL">❤ Liked videos</option>';(j.items||[]).forEach(i=>{const o=document.createElement('option');o.value='p:'+i.id;o.textContent=i.snippet.title;g.append(o)});$('#gs').prepend(g)}catch(e){$('#gs').dataset.pl='';$('#yc').classList.remove('hide');$('#gm').textContent='YouTube session expired — reconnect.'}}
@@ -384,7 +399,7 @@ function drawScreens(){if(!ch)return;const box=$('#screens'),st=ch.presenceState
  Object.entries(st).forEach(([id,m])=>{const p=m[m.length-1];if(!p.scr)return;const src=id===U.id?shr:screens[id];if(src)want[id]={p,src}});
  [...box.children].forEach(c=>{if(!want[c.dataset.id])c.remove()});
  Object.entries(want).forEach(([id,{p,src}])=>{let c=[...box.children].find(x=>x.dataset.id===id);const mine=id===U.id;
-  if(!c){c=document.createElement('div');c.className='shot';c.draggable=true;c.dataset.id=id;c.innerHTML='<video autoplay playsinline></video><div class="bar"><b></b><button>🔊 Mute</button><input type="range" min="0" max="100" value="100" aria-label="Shared audio volume"><button>⛶ Fullscreen</button><button>📌 Float</button><button class="win">⤢ Window</button></div>';box.append(c);
+  if(!c){c=document.createElement('div');c.className='shot';c.draggable=!TOUCH;c.dataset.id=id;c.innerHTML='<video autoplay playsinline></video><div class="bar"><b></b><button>🔊 Mute</button><input type="range" min="0" max="100" value="100" aria-label="Shared audio volume"><button>⛶ Fullscreen</button><button class="flt">📌 Float</button><button class="win">⤢ Window</button></div>';box.append(c);
    const v=c.firstChild,[,nm,mb,vol,fs,pp]=[0,...c.lastChild.children];v.muted=mine;
    mb.onclick=()=>{v.muted=!v.muted;mb.textContent=v.muted?'🔇 Unmute':'🔊 Mute';v.play().catch(()=>{})};vol.oninput=()=>{v.volume=vol.value/100};
    fs.onclick=()=>v.requestFullscreen?v.requestFullscreen():v.webkitEnterFullscreen?.();pp.onclick=()=>v.requestPictureInPicture?.().catch(()=>{});
@@ -457,4 +472,6 @@ document.addEventListener('dragover',e=>{if(dragKey){e.preventDefault();e.dataTr
 document.addEventListener('drop',e=>{const k=keyFrom(e);if(k&&popped[k]){e.preventDefault();moveTile(k,null)}});
 setInterval(()=>{pops.slice().forEach(r=>{if(r.w.closed)endWin(r)})},1500);
 addEventListener('pagehide',()=>pops.forEach(r=>{try{r.w.close()}catch(e){}}));
+
+$('#tiles').addEventListener('click',e=>{if(!TOUCH)return;const t=e.target.closest('.tile');if(t)t.classList.toggle('big')});
 </script></body></html>
