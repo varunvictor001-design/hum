@@ -1,1 +1,8 @@
-{"headers":[{"source":"/(.*)","headers":[{"key":"Permissions-Policy","value":"microphone=(self), camera=(self), autoplay=(self)"}]}]}
+{
+  "installCommand": "echo skip",
+  "buildCommand": "echo skip",
+  "outputDirectory": "public",
+  "headers": [
+    { "source": "/(.*)", "headers": [ { "key": "Permissions-Policy", "value": "microphone=(self), camera=(self), autoplay=(self)" } ] }
+  ]
+}

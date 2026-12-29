@@ -1,0 +1,11 @@
+{
+  "appId": "com.hum.app",
+  "appName": "Hum",
+  "webDir": "public",
+  "server": {
+    "url": "https://hum-eight-nu.vercel.app",
+    "allowNavigation": ["hum-eight-nu.vercel.app", "*.supabase.co"]
+  },
+  "ios": { "contentInset": "never", "backgroundColor": "#090a1c" },
+  "android": { "backgroundColor": "#090a1c" }
+}
